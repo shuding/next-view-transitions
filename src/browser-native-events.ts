@@ -27,6 +27,10 @@ export function useBrowserNativeTransitions() {
     }
 
     const onPopState = () => {
+      // Same pathname (only query or hash changed): nothing would finish the
+      // transition, so the page stays frozen until the browser times it out.
+      if (window.location.pathname === currentPathname.current) return
+
       let pendingViewTransitionResolve: () => void
 
       const pendingViewTransition = new Promise<void>((resolve) => {
