@@ -1,6 +1,6 @@
 import NextLink from 'next/link'
 import { useTransitionRouter } from './use-transition-router'
-import { useCallback } from 'react'
+import { cloneElement, isValidElement, useCallback } from 'react'
 
 // copied from https://github.com/vercel/next.js/blob/66f8ffaa7a834f6591a12517618dce1fd69784f6/packages/next/src/client/link.tsx#L180-L191
 function isModifiedEvent(event: React.MouseEvent): boolean {
@@ -63,6 +63,27 @@ export function Link(props: React.ComponentProps<typeof NextLink>) {
     },
     [props.onClick, href, as, replace, scroll]
   )
+
+  if (props.legacyBehavior) {
+    // Next.js dispatches legacy clicks to the child instead of the Link.
+    const child = props.children
+    const linkProps = { ...props, onClick: undefined }
+    if (typeof child === 'string' || typeof child === 'number') {
+      return <NextLink {...linkProps}><a onClick={onClick}>{child}</a></NextLink>
+    }
+    if (isValidElement<React.AnchorHTMLAttributes<HTMLAnchorElement>>(child)) {
+      return (
+        <NextLink {...linkProps}>
+          {cloneElement(child, {
+            onClick(event) {
+              child.props.onClick?.(event)
+              if (!event.defaultPrevented) onClick(event)
+            },
+          })}
+        </NextLink>
+      )
+    }
+  }
 
   return <NextLink {...props} onClick={onClick} />
 }
